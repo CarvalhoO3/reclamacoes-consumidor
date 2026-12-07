@@ -1,0 +1,24 @@
+﻿segmento,posicao,empresa,reclamacoes,pct_respondidas,indice_solucao_oficial,pct_resolvida_entre_avaliadas,avaliadas,nota_media,tempo_medio_dias
+"Bancos, Financeiras e Administradoras de Cartão",1,Nubank,256414,100.0,81.6,18.2,57580,1.91,2.4
+"Bancos, Financeiras e Administradoras de Cartão",2,Banco do Brasil,150483,100.0,82.3,28.6,37339,2.3,5.1
+"Bancos, Financeiras e Administradoras de Cartão",3,Banco Santander,130510,100.0,77.8,16.8,34795,1.73,3.5
+"Bancos, Financeiras e Administradoras de Cartão",4,Banco Bradesco,127329,99.4,81.8,21.5,29539,1.92,7.4
+"Bancos, Financeiras e Administradoras de Cartão",5,Banco Itaú Unibanco,123225,99.7,79.4,26.0,34259,2.11,6.4
+"Bancos, Financeiras e Administradoras de Cartão",6,Caixa Econômica Federal,97396,100.0,83.7,35.9,24829,2.42,7.3
+"Bancos, Financeiras e Administradoras de Cartão",7,Will Bank,47844,37.7,87.0,23.7,8152,1.93,4.7
+"Bancos, Financeiras e Administradoras de Cartão",8,Banco Pan,43332,99.6,80.7,20.5,10499,1.85,6.4
+"Bancos, Financeiras e Administradoras de Cartão",9,Banco Master (antigo Banco Máxima),41203,42.5,82.1,23.6,9661,1.82,9.8
+"Bancos, Financeiras e Administradoras de Cartão",10,Banco Inter (Banco Intermedium),40228,99.9,81.4,29.8,10641,2.13,5.1
+"Operadoras de Telecomunicações (Telefonia, Internet, TV por assinatura)",1,Vivo - Telefônica,116232,99.5,87.5,70.1,48647,3.52,7.8
+"Operadoras de Telecomunicações (Telefonia, Internet, TV por assinatura)",2,Tim,60201,98.7,87.2,65.1,22113,3.24,8.8
+"Operadoras de Telecomunicações (Telefonia, Internet, TV por assinatura)",3,Claro Celular,54423,99.8,90.3,75.6,21665,3.58,8.1
+"Operadoras de Telecomunicações (Telefonia, Internet, TV por assinatura)",4,Claro Residencial,42918,99.9,88.3,72.4,18170,3.43,8.5
+"Operadoras de Telecomunicações (Telefonia, Internet, TV por assinatura)",5,NIO,15522,100.0,85.7,60.1,5565,2.93,4.5
+"Operadoras de Telecomunicações (Telefonia, Internet, TV por assinatura)",6,SKY,9247,97.0,86.3,56.8,2929,2.93,9.1
+"Operadoras de Telecomunicações (Telefonia, Internet, TV por assinatura)",7,Oi Fixo,8976,99.8,85.2,38.7,2165,2.47,4.5
+"Operadoras de Telecomunicações (Telefonia, Internet, TV por assinatura)",8,Claro Fixo - Embratel,2984,99.9,87.8,67.5,1119,3.32,8.4
+"Operadoras de Telecomunicações (Telefonia, Internet, TV por assinatura)",9,Brisanet Telecom,2711,99.9,84.4,55.3,945,2.82,6.7
+"Operadoras de Telecomunicações (Telefonia, Internet, TV por assinatura)",10,Giga Mais Fibra,2095,99.9,91.6,76.5,753,3.57,7.5
+Bancos de Dados e Cadastros de Consumidores,1,Serasa Experian,248045,99.6,82.2,29.1,62398,2.36,3.2
+Bancos de Dados e Cadastros de Consumidores,2,Boa Vista Serviços - SCPC (Serviço Central de Proteção ao Crédito),6690,68.6,85.6,34.6,1471,2.39,6.9
+Bancos de Dados e Cadastros de Consumidores,3,SPC Brasil,3320,99.8,87.1,51.9,891,3.02,2.7

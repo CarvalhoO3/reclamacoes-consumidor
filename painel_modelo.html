@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reclamações de consumidores: quem resolve e em quanto tempo | Luan Carvalho</title>
+<meta name="description" content="Painel com $reclamacoes reclamações finalizadas no Consumidor.gov.br de $periodo: solução, nota e tempo de resposta por segmento e empresa.">
+<meta name="theme-color" content="#ECEEE9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='16' width='6' height='12' fill='%2318202D'/%3E%3Crect x='13' y='9' width='6' height='19' fill='%23F2C230'/%3E%3Crect x='22' y='4' width='6' height='24' fill='%2318202D'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400..800&display=swap">
+<style>
+/* Mesma família visual do portfólio (carvalhoo3.github.io): papel frio, tinta grafite,
+   cobalto para ação e marca-texto amarelo só no dado que importa.
+   Detalhe próprio deste painel: a faixa "de cada 100 reclamações". */
+:root {
+  --papel: #ECEEE9;
+  --papel-2: #E1E5DE;
+  --folha: #F7F8F5;
+  --tinta: #18202D;
+  --grafite: #475163;
+  --linha: rgba(24, 32, 45, 0.16);
+  --linha-forte: rgba(24, 32, 45, 0.32);
+  --cobalto: #2B45D8;
+  --cobalto-escuro: #1F34AE;
+  --marca-texto: #F2C230;
+  --abaixo: #7D8696;
+
+  --fonte: "Schibsted Grotesk", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --texto: clamp(1rem, 0.96rem + 0.2vw, 1.0625rem);
+  --pequeno: 0.875rem;
+  --mini: 0.8125rem;
+  --titulo: clamp(1.75rem, 1.3rem + 2vw, 2.75rem);
+  --display: clamp(2.25rem, 1.4rem + 3.6vw, 4.25rem);
+  --numero: clamp(1.75rem, 1.4rem + 1.4vw, 2.5rem);
+
+  --margem: clamp(1rem, 0.5rem + 2.6vw, 3rem);
+  --largura: 78rem;
+  --espaco-secao: clamp(3.5rem, 2.5rem + 4vw, 6.5rem);
+  --raio: 6px;
+
+  --saida: cubic-bezier(0.16, 1, 0.3, 1);
+  --rapido: 180ms;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 4.5rem; }
+body {
+  margin: 0; background: var(--papel); color: var(--tinta);
+  font-family: var(--fonte); font-size: var(--texto); line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+/* números tabulares só onde os valores se alinham (nesta fonte a pontuação também fica larga) */
+td.num { font-variant-numeric: tabular-nums; }
+::selection { background: var(--marca-texto); color: var(--tinta); }
+a { color: var(--cobalto); text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+a:hover { color: var(--cobalto-escuro); text-decoration-thickness: 2px; }
+:focus-visible { outline: 3px solid var(--cobalto); outline-offset: 3px; border-radius: 2px; }
+h1, h2, h3 { margin: 0; line-height: 1.08; font-weight: 750; letter-spacing: -0.025em; text-wrap: balance; }
+p { margin: 0 0 1em; max-width: 64ch; text-wrap: pretty; }
+.pular { position: absolute; left: 1rem; top: -4rem; z-index: 30; background: var(--tinta); color: var(--papel); padding: 0.75rem 1rem; text-decoration: none; }
+.pular:focus { top: 1rem; color: var(--papel); }
+.so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* Cabeçalho */
+.cabecalho {
+  position: sticky; top: 0; z-index: 20;
+  display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+  padding: 0.4rem var(--margem);
+  background: color-mix(in srgb, var(--papel) 86%, transparent);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--linha);
+}
+.marca { display: inline-flex; align-items: center; gap: 0.55rem; min-height: 44px; color: var(--tinta); text-decoration: none; font-weight: 700; white-space: nowrap; }
+.marca:hover { color: var(--tinta); }
+.marca small { font-size: 1em; font-weight: 500; color: var(--grafite); }
+.cabecalho nav ul { display: flex; margin: 0; padding: 0; list-style: none; }
+.cabecalho nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.7rem; color: var(--tinta); text-decoration: none; font-size: var(--pequeno); font-weight: 550; }
+.cabecalho nav a:hover { color: var(--cobalto); text-decoration: underline; }
+.nav-secao { display: none; }
+@media (min-width: 52rem) { .nav-secao { display: list-item; } }
+@media (max-width: 24rem) { .marca small { display: none; } }
+
+.miolo { max-width: var(--largura); margin: 0 auto; padding: 0 var(--margem); }
+
+/* Topo */
+.topo { padding: clamp(2rem, 1.5rem + 3vw, 4rem) 0 0; }
+.sobrelinha { margin: 0 0 0.9rem; font-size: var(--pequeno); font-weight: 600; color: var(--grafite); }
+.topo h1 { font-size: var(--display); letter-spacing: -0.045em; line-height: 0.98; max-width: 20ch; margin-bottom: 1.1rem; }
+.lide { font-size: clamp(1.0625rem, 0.95rem + 0.6vw, 1.3125rem); line-height: 1.45; max-width: 52ch; }
+.grifo {
+  background: linear-gradient(transparent 58%, var(--marca-texto) 58%, var(--marca-texto) 92%, transparent 92%);
+  padding: 0 0.06em; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+
+/* Assinatura: de cada 100 reclamações */
+.cem { margin: 2.25rem 0 0; padding: clamp(1.25rem, 1rem + 1.5vw, 2rem); background: var(--folha); border: 1px solid var(--linha); border-radius: var(--raio); }
+.cem h2 { font-size: clamp(1.125rem, 1rem + 0.6vw, 1.5rem); letter-spacing: -0.02em; margin-bottom: 1.1rem; }
+.faixa { display: flex; gap: 2px; height: 3.25rem; border-radius: 4px; overflow: hidden; transform-origin: left; animation: crescer 900ms var(--saida) both; }
+.faixa > span { display: block; height: 100%; }
+.p-resolveu { background: var(--marca-texto); }
+.p-nao { background: var(--tinta); }
+.p-silencio { background: repeating-linear-gradient(135deg, var(--papel-2) 0 6px, #C5CBC0 6px 8px); box-shadow: inset 0 0 0 1px var(--linha); }
+@keyframes crescer { from { transform: scaleX(0); } to { transform: none; } }
+.faixa-legenda { display: grid; gap: 0.75rem 1.5rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.faixa-legenda li { display: grid; grid-template-columns: 0.9rem 1fr; gap: 0.6rem; align-items: start; font-size: var(--pequeno); color: var(--grafite); line-height: 1.4; }
+.faixa-legenda i { width: 0.9rem; height: 0.9rem; border-radius: 2px; margin-top: 0.35rem; }
+.faixa-legenda b { display: block; font-size: 1.375rem; color: var(--tinta); letter-spacing: -0.02em; line-height: 1.15; }
+.cem-nota { margin: 1.1rem 0 0; padding-top: 1rem; border-top: 1px solid var(--linha); font-size: var(--pequeno); color: var(--grafite); max-width: none; }
+.cem-nota strong { color: var(--tinta); }
+@media (min-width: 40rem) { .faixa-legenda { grid-template-columns: repeat(3, 1fr); } }
+
+/* Indicadores */
+.indicadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr)); margin: 2rem 0 0; padding: 0; list-style: none; border-top: 1px solid var(--linha); }
+.indicadores li { display: grid; gap: 0.3rem; align-content: start; padding: 1.25rem 1.25rem 1.25rem 0; border-bottom: 1px solid var(--linha); }
+.ind-rotulo { font-size: var(--pequeno); font-weight: 600; color: var(--grafite); }
+.ind-valor { font-size: var(--numero); font-weight: 750; letter-spacing: -0.04em; line-height: 1; }
+.ind-valor small { font-size: 0.5em; letter-spacing: 0; font-weight: 600; margin-left: 0.15em; }
+.ind-contexto { font-size: var(--mini); color: var(--grafite); line-height: 1.45; max-width: 28ch; }
+
+/* Seções: pergunta e resposta à esquerda, a prova à direita */
+.secao { display: grid; gap: 1.25rem 2.5rem; padding-top: var(--espaco-secao); }
+.secao-cabeca .num { display: block; font-size: var(--pequeno); font-weight: 700; color: var(--cobalto); margin-bottom: 0.5rem; }
+.secao-cabeca h2 { font-size: var(--titulo); margin-bottom: 0.9rem; }
+.resposta { font-size: 1.0625rem; line-height: 1.5; max-width: 38ch; }
+.secao-cabeca .apoio { font-size: var(--pequeno); color: var(--grafite); max-width: 40ch; }
+@media (min-width: 62rem) {
+  .secao { grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); }
+  .secao-cabeca { position: sticky; top: 5rem; align-self: start; }
+}
+
+.painel { background: var(--folha); border: 1px solid var(--linha); border-radius: var(--raio); padding: clamp(1rem, 0.75rem + 1vw, 1.5rem); min-width: 0; }
+.painel-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; margin-bottom: 1rem; }
+.painel-titulo { margin: 0 0 0.75rem; font-size: var(--pequeno); font-weight: 650; max-width: none; }
+.painel-titulo span { display: block; font-weight: 450; color: var(--grafite); }
+
+/* Controles */
+.alternar { display: inline-flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; padding: 0; border: 0; min-width: 0; }
+.alternar legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.chip {
+  min-height: 44px; padding: 0 0.75rem; border-radius: 999px;
+  border: 1.5px solid color-mix(in srgb, var(--tinta) 40%, transparent); background: transparent; color: var(--tinta);
+  font: inherit; font-size: var(--mini); font-weight: 600; cursor: pointer;
+  transition: background-color var(--rapido) var(--saida), color var(--rapido) var(--saida), transform var(--rapido) var(--saida), border-color var(--rapido);
+}
+.chip:hover { border-color: var(--tinta); }
+.chip:active { transform: scale(0.97); }
+.chip[aria-pressed="true"] { background: var(--tinta); border-color: var(--tinta); color: var(--papel); }
+.opcao { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; font-size: var(--mini); color: var(--grafite); cursor: pointer; }
+.opcao input { width: 1.1rem; height: 1.1rem; accent-color: var(--cobalto); margin: 0; }
+.campo { display: grid; gap: 0.35rem; min-width: 0; }
+.campo label { font-size: var(--mini); font-weight: 650; color: var(--grafite); }
+select, input[type="search"] {
+  min-height: 44px; width: 100%; padding: 0 0.85rem;
+  font: inherit; font-size: 0.9375rem; color: var(--tinta);
+  background: var(--papel); border: 1.5px solid var(--linha-forte); border-radius: var(--raio);
+  transition: border-color var(--rapido);
+}
+select:hover, input[type="search"]:hover { border-color: var(--tinta); }
+
+/* Barras horizontais em HTML: crescem do zero e mudam de tamanho ao trocar a medida */
+.barras { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.barra {
+  display: grid; grid-template-columns: minmax(0, 1fr) 4.5rem; gap: 0.15rem 0.75rem; align-items: center;
+  width: 100%; padding: 0.4rem 0.5rem; border: 0; border-radius: 4px; background: transparent;
+  font: inherit; color: inherit; text-align: left;
+  transition: background-color var(--rapido);
+}
+button.barra { cursor: pointer; }
+.barra:hover, .barra.ativa { background: var(--papel-2); }
+.barra.ativa .barra-nome { font-weight: 700; }
+.barra-nome { grid-column: 1 / -1; font-size: var(--mini); line-height: 1.3; }
+.barra-trilho { position: relative; height: 0.85rem; }
+.barra-cheia { position: absolute; inset: 0 auto 0 0; width: 100%; border-radius: 0 3px 3px 0; background: var(--cobalto); transform-origin: left; transition: transform 520ms var(--saida), background-color var(--rapido); }
+.barra-cheia.abaixo { background: var(--abaixo); }
+.barra-cheia.marcada { background: var(--marca-texto); box-shadow: inset 0 0 0 1.5px var(--tinta); }
+.barra-media { position: absolute; top: -0.3rem; bottom: -0.3rem; width: 0; border-left: 2px dashed var(--tinta); }
+.barra-valor { font-size: var(--pequeno); font-weight: 700; text-align: right; white-space: nowrap; }
+@media (min-width: 40rem) {
+  .barras.largas .barra { grid-template-columns: minmax(10rem, 16rem) minmax(0, 1fr) 4.5rem; }
+  .barras.largas .barra-nome { grid-column: auto; text-align: right; }
+}
+.legenda-media { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; margin: 1rem 0 0; font-size: var(--mini); color: var(--grafite); }
+.legenda-media span { display: inline-flex; align-items: center; gap: 0.45rem; }
+.legenda-media i { display: inline-block; width: 0.9rem; height: 0.7rem; border-radius: 2px; }
+.legenda-media i.tracejado { width: 0; height: 1rem; border-left: 2px dashed var(--tinta); border-radius: 0; }
+
+/* Colunas verticais (dias de resposta, meses) */
+.colunas { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; align-items: end; height: 15rem; margin: 0; padding: 1.5rem 0 0; list-style: none; border-bottom: 1px solid var(--linha-forte); }
+.coluna { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; border-radius: 3px 3px 0 0; }
+.coluna:hover .coluna-cheia, .coluna:focus-visible .coluna-cheia { filter: brightness(1.2); }
+.coluna-cheia { width: 100%; height: 100%; background: var(--cobalto); border-radius: 3px 3px 0 0; transform-origin: bottom; transition: transform 520ms var(--saida); }
+.coluna-cheia.fora { background: var(--abaixo); }
+.coluna-valor { position: absolute; left: 50%; transform: translateX(-50%); font-size: 0.6875rem; font-weight: 700; white-space: nowrap; }
+.coluna-valor.esconde-celular { display: none; }
+@media (min-width: 40rem) { .coluna-valor.esconde-celular { display: block; } }
+.eixo { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; margin: 0.35rem 0 0; padding: 0; list-style: none; font-size: 0.6875rem; color: var(--grafite); text-align: center; line-height: 1.2; white-space: pre-line; }
+.eixo-titulo { margin: 0.5rem 0 0; font-size: var(--mini); color: var(--grafite); text-align: center; max-width: none; }
+
+/* Dica flutuante */
+.dica {
+  position: fixed; z-index: 40; left: 0; top: 0; pointer-events: none; max-width: min(18rem, calc(100vw - 2rem));
+  padding: 0.6rem 0.75rem; border-radius: var(--raio); background: var(--tinta); color: var(--papel);
+  font-size: var(--mini); line-height: 1.45; box-shadow: 0 8px 24px rgba(24, 32, 45, 0.22);
+  opacity: 0; transition: opacity 120ms;
+}
+.dica.visivel { opacity: 1; }
+.dica b { display: block; font-size: var(--pequeno); margin-bottom: 0.15rem; }
+
+/* Comparador */
+.comparar-controles { display: grid; gap: 0.75rem; margin-bottom: 1.25rem; }
+@media (min-width: 44rem) { .comparar-controles { grid-template-columns: 2fr 1fr; align-items: end; } }
+.cartoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.25rem), 1fr)); gap: 0.5rem; margin: 0 0 0.75rem; padding: 0; list-style: none; }
+.cartoes li { padding: 0.85rem 0.9rem; background: var(--papel); border-radius: 4px; }
+@media (min-width: 75rem) { .cartoes { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (max-width: 30rem) { .cartoes { grid-template-columns: 1fr 1fr; } .cartoes li:first-child { grid-column: 1 / -1; } }
+.c-rotulo { display: block; font-size: var(--mini); color: var(--grafite); line-height: 1.3; }
+.c-valor { display: block; font-size: 1.5rem; font-weight: 750; letter-spacing: -0.03em; line-height: 1.2; margin: 0.2rem 0; }
+.c-geral { display: block; font-size: 0.75rem; color: var(--grafite); line-height: 1.4; }
+.sinal { font-weight: 700; color: var(--tinta); }
+.ranking { font-size: var(--pequeno); color: var(--grafite); margin: 0 0 1rem; max-width: none; }
+.ranking strong { color: var(--tinta); }
+
+/* Tabelas: cabeçalho fixo, números à direita, rolagem própria */
+.tabela-rolagem { overflow: auto; max-height: 34rem; border: 1px solid var(--linha); border-radius: 4px; background: var(--folha); }
+table { width: 100%; border-collapse: collapse; font-size: var(--mini); }
+thead th { position: sticky; top: 0; z-index: 1; background: var(--papel-2); text-align: left; font-weight: 650; color: var(--grafite); line-height: 1.25; padding: 0; border-bottom: 1px solid var(--linha-forte); }
+th button { display: flex; align-items: center; gap: 0.3rem; width: 100%; min-height: 44px; padding: 0.35rem 0.55rem; text-align: inherit; border: 0; background: transparent; font: inherit; color: inherit; cursor: pointer; }
+th button:hover, th[aria-sort] button { color: var(--tinta); }
+th .seta { display: inline-block; width: 0.8em; font-size: 0.8em; }
+th.num, td.num { text-align: right; }
+th.num button { justify-content: flex-end; }
+td { padding: 0.5rem 0.55rem; border-bottom: 1px solid var(--linha); vertical-align: middle; }
+tbody tr:hover { background: var(--papel); }
+td.nome { min-width: 9rem; }
+td.mini-barra { min-width: 6.5rem; font-weight: 650; }
+.trilho { position: relative; display: block; height: 0.5rem; margin-top: 0.3rem; background: var(--papel-2); border-radius: 2px; }
+.trilho > span { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: var(--cobalto); }
+.trilho > span.abaixo { background: var(--abaixo); }
+.trilho > i { position: absolute; top: -3px; bottom: -3px; border-left: 2px solid var(--tinta); }
+.vazio { padding: 1.5rem 0.75rem; text-align: center; color: var(--grafite); }
+.nota-tabela { margin: 0.75rem 0 0; font-size: 0.75rem; color: var(--grafite); max-width: none; }
+details.ver-tabela { margin-top: 1.25rem; border-top: 1px solid var(--linha); }
+details.ver-tabela summary { display: flex; align-items: center; min-height: 44px; font-size: var(--pequeno); font-weight: 600; color: var(--cobalto); cursor: pointer; }
+details.ver-tabela summary:hover { text-decoration: underline; }
+
+/* Imagens de reserva: aparecem só sem JavaScript */
+.reserva-img { display: block; width: 100%; height: auto; border-radius: 4px; outline: 1px solid rgba(0, 0, 0, 0.1); outline-offset: -1px; }
+.com-js .reserva-img { display: none; }
+
+/* Como foi feito */
+.feito { display: grid; margin: 0; }
+.feito > div { display: grid; gap: 0.2rem 2rem; padding: 1rem 0; border-top: 1px solid var(--linha); }
+.feito > div:last-child { border-bottom: 1px solid var(--linha); }
+.feito dt { font-weight: 700; }
+.feito dd { margin: 0; color: var(--grafite); }
+@media (min-width: 40rem) { .feito > div { grid-template-columns: 9rem 1fr; } }
+.acoes { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.5rem; }
+.botao {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 1.15rem;
+  border: 1.5px solid var(--tinta); border-radius: 999px; color: var(--tinta); background: transparent;
+  font-weight: 600; font-size: var(--pequeno); text-decoration: none;
+  transition: background-color var(--rapido) var(--saida), color var(--rapido) var(--saida), transform var(--rapido) var(--saida);
+}
+.botao:hover { background: var(--tinta); color: var(--papel); text-decoration: none; }
+.botao:active { transform: scale(0.97); }
+.botao-principal { background: var(--cobalto); border-color: var(--cobalto); color: #fff; }
+.botao-principal:hover { background: var(--cobalto-escuro); border-color: var(--cobalto-escuro); color: #fff; }
+
+.rodape { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1.5rem; margin-top: var(--espaco-secao); padding: 1.5rem 0 2rem; border-top: 1px solid var(--linha); color: var(--grafite); font-size: var(--mini); }
+.rodape p { margin: 0; max-width: 70ch; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; transition-duration: 1ms !important; }
+}
+@media print {
+  .cabecalho, .alternar, .comparar-controles, .acoes { display: none; }
+  .tabela-rolagem { max-height: none; overflow: visible; }
+}
+</style>
+<noscript><style>.so-com-js { display: none !important; }</style></noscript>
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+<header class="cabecalho">
+  <a class="marca" href="https://carvalhoo3.github.io/" aria-label="Luan Carvalho, voltar ao portfólio">
+    <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><rect x="4" y="16" width="6" height="12" fill="currentColor"/><rect x="13" y="9" width="6" height="19" fill="#F2C230"/><rect x="22" y="4" width="6" height="24" fill="currentColor"/></svg>
+    <span>Luan Carvalho <small>· portfólio</small></span>
+  </a>
+  <nav aria-label="Seções do painel">
+    <ul>
+      <li class="nav-secao"><a href="#segmentos">Segmentos</a></li>
+      <li class="nav-secao"><a href="#comparar">Compare</a></li>
+      <li class="nav-secao"><a href="#como-foi-feito">Como foi feito</a></li>
+      <li><a href="https://github.com/CarvalhoO3/reclamacoes-consumidor">Código</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main id="conteudo" class="miolo">
+  <section class="topo" aria-labelledby="titulo">
+    <p class="sobrelinha">Análise de dados · Consumidor.gov.br · $periodo</p>
+    <h1 id="titulo">Quem resolve a reclamação do consumidor, e em quanto tempo</h1>
+    <p class="lide">Analisei $reclamacoes reclamações finalizadas contra $empresas empresas. As empresas responderam quase todas, mas entre os consumidores que avaliaram, só <span class="grifo">$pct_resolvida% disseram que o problema foi resolvido</span>.</p>
+
+    <div class="cem" role="group" aria-labelledby="cem-titulo">
+      <h2 id="cem-titulo">De cada 100 reclamações finalizadas</h2>
+      <div class="faixa" aria-hidden="true">
+        <span class="p-resolveu" style="flex: $pct_marcou_resolvida_css"></span>
+        <span class="p-nao" style="flex: $pct_marcou_nao_resolvida_css"></span>
+        <span class="p-silencio" style="flex: $pct_nao_avaliada_css"></span>
+      </div>
+      <ul class="faixa-legenda">
+        <li><i class="p-resolveu"></i><span><b>$pct_marcou_resolvida</b> o consumidor marcou como resolvida</span></li>
+        <li><i class="p-nao"></i><span><b>$pct_marcou_nao_resolvida</b> o consumidor marcou como não resolvida</span></li>
+        <li><i class="p-silencio"></i><span><b>$pct_nao_avaliada</b> o consumidor não avaliou</span></li>
+      </ul>
+      <p class="cem-nota">O índice no método oficial (recalculado) soma a primeira e a terceira parte e chega a <strong>$indice_oficial%</strong>. Este painel usa outra régua: só quem avaliou, com <strong>$pct_resolvida%</strong> de resolvidas.</p>
+    </div>
+
+    <ul class="indicadores" aria-label="Indicadores do período">
+      <li><span class="ind-rotulo">Reclamações finalizadas</span><span class="ind-valor">$reclamacoes_curto</span><span class="ind-contexto">$empresas empresas em $segmentos segmentos, de $periodo.</span></li>
+      <li><span class="ind-rotulo">Respondidas pela empresa</span><span class="ind-valor">$pct_respondidas<small>%</small></span><span class="ind-contexto">A empresa tem até 10 dias para responder na plataforma.</span></li>
+      <li><span class="ind-rotulo">Tempo médio de resposta</span><span class="ind-valor">$tempo_medio<small>dias</small></span><span class="ind-contexto">$pct_ate5% das respostas saíram em até 5 dias.</span></li>
+      <li><span class="ind-rotulo">Resolvidas, entre avaliadas</span><span class="ind-valor">$pct_resolvida<small>%</small></span><span class="ind-contexto">Só $pct_avaliadas% avaliaram. Índice no método oficial (recalculado): $indice_oficial%.</span></li>
+      <li><span class="ind-rotulo">Nota média (1 a 5)</span><span class="ind-valor">$nota_media</span><span class="ind-contexto">$pct_nota_1% de quem deu nota deu 1.</span></li>
+    </ul>
+  </section>
+
+  <section class="secao" id="segmentos" aria-labelledby="s1">
+    <div class="secao-cabeca">
+      <span class="num">Pergunta 1</span>
+      <h2 id="s1">Que segmento resolve mais?</h2>
+      <p class="resposta">Entre os segmentos com 10 mil reclamações ou mais, <strong>$melhor_seg</strong> tem a maior taxa de resolvidas ($melhor_seg_pct%) e <strong>$pior_seg</strong> a menor ($pior_seg_pct%).</p>
+      <p class="apoio so-com-js">Troque a medida para ver nota, tempo e volume. Toque num segmento para abrir as empresas dele no comparador.</p>
+    </div>
+    <div class="painel">
+      <div class="painel-topo so-com-js">
+        <fieldset class="alternar" id="medida-seg">
+          <legend>Medida do gráfico de segmentos</legend>
+          <button type="button" class="chip" data-medida="resolvida" aria-pressed="true">Resolvidas</button>
+          <button type="button" class="chip" data-medida="nota" aria-pressed="false">Nota</button>
+          <button type="button" class="chip" data-medida="tempo" aria-pressed="false">Tempo</button>
+          <button type="button" class="chip" data-medida="reclamacoes" aria-pressed="false">Volume</button>
+        </fieldset>
+        <label class="opcao"><input type="checkbox" id="seg-pequenos"> Incluir segmentos de 1 a 10 mil</label>
+      </div>
+      <p class="painel-titulo so-com-js" id="seg-titulo" aria-live="polite"></p>
+      <ul class="barras largas" id="graf-seg" aria-describedby="seg-titulo"></ul>
+      <div class="legenda-media so-com-js" id="seg-legenda"></div>
+      <img class="reserva-img" src="graficos/solucao_por_segmento.png" alt="Resolvidas entre as avaliadas nos 12 maiores segmentos" loading="lazy">
+      <details class="ver-tabela so-com-js">
+        <summary>Ver todos os segmentos em tabela</summary>
+        <div class="tabela-rolagem" tabindex="0" role="region" aria-label="Tabela de segmentos, com rolagem">
+          <table id="tab-seg">
+            <caption class="so-leitor">Indicadores por segmento (1.000 reclamações ou mais). Use os botões do cabeçalho para ordenar.</caption>
+            <thead><tr>
+              <th scope="col" data-campo="nome" data-tipo="texto"><button type="button">Segmento<span class="seta" aria-hidden="true"></span></button></th>
+              <th scope="col" class="num" data-campo="reclamacoes"><button type="button">Reclamações<span class="seta" aria-hidden="true"></span></button></th>
+              <th scope="col" class="num" data-campo="resolvida"><button type="button">Resolvidas<span class="seta" aria-hidden="true"></span></button></th>
+              <th scope="col" class="num" data-campo="oficial"><button type="button">Índice no método oficial (recalculado)<span class="seta" aria-hidden="true"></span></button></th>
+              <th scope="col" class="num" data-campo="avaliadas"><button type="button">Avaliadas<span class="seta" aria-hidden="true"></span></button></th>
+              <th scope="col" class="num" data-campo="nota"><button type="button">Nota<span class="seta" aria-hidden="true"></span></button></th>
+              <th scope="col" class="num" data-campo="tempo"><button type="button">Tempo (dias)<span class="seta" aria-hidden="true"></span></button></th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="secao" id="tempo" aria-labelledby="s2">
+    <div class="secao-cabeca">
+      <span class="num">Pergunta 2</span>
+      <h2 id="s2">Quanto tempo a resposta leva?</h2>
+      <p class="resposta">Em média $tempo_medio dias. <strong>$pct_ate5%</strong> das respostas saem em até 5 dias, e as colunas mais altas ficam perto do fim do prazo de 10 dias.</p>
+      <p class="apoio">Por segmento, a média vai de $rapido_dias dias ($rapido_seg) a $lento_dias dias ($lento_seg).</p>
+    </div>
+    <div class="painel">
+      <p class="painel-titulo so-com-js">Respostas por dia em que saíram<span>Parte das reclamações respondidas, em %. Passe o mouse ou toque numa coluna.</span></p>
+      <ul class="colunas so-com-js" id="graf-tempo" aria-label="Distribuição do tempo de resposta"></ul>
+      <ul class="eixo so-com-js" id="eixo-tempo" aria-hidden="true"></ul>
+      <p class="eixo-titulo so-com-js">Dias até a resposta</p>
+      <div class="legenda-media so-com-js"><span><i style="background: var(--cobalto)"></i>até 5 dias</span><span><i style="background: var(--abaixo)"></i>6 dias ou mais</span></div>
+      <img class="reserva-img" src="graficos/tempo_resposta.png" alt="Distribuição do tempo de resposta em dias" loading="lazy">
+    </div>
+  </section>
+
+  <section class="secao" id="problemas" aria-labelledby="s3">
+    <div class="secao-cabeca">
+      <span class="num">Pergunta 3</span>
+      <h2 id="s3">Do que as pessoas mais reclamam?</h2>
+      <p class="resposta">De <strong>$problema_top</strong>: $problema_top_pct% das reclamações, e só $problema_top_resolvida% delas resolvidas entre as avaliadas.</p>
+      <p class="apoio so-com-js">Troque a medida para ver quais dos 10 problemas mais citados têm mais chance de solução.</p>
+    </div>
+    <div class="painel">
+      <div class="painel-topo so-com-js">
+        <fieldset class="alternar" id="medida-prob">
+          <legend>Medida do gráfico de problemas</legend>
+          <button type="button" class="chip" data-medida="participacao_pct" aria-pressed="true">Parte das reclamações</button>
+          <button type="button" class="chip" data-medida="pct_resolvida_entre_avaliadas" aria-pressed="false">Resolvidas</button>
+        </fieldset>
+      </div>
+      <p class="painel-titulo so-com-js" id="prob-titulo" aria-live="polite"></p>
+      <ul class="barras" id="graf-prob" aria-describedby="prob-titulo"></ul>
+      <div class="legenda-media so-com-js" id="prob-legenda"></div>
+      <img class="reserva-img" src="graficos/problemas.png" alt="Os 10 problemas mais citados" loading="lazy">
+    </div>
+  </section>
+
+  <section class="secao" id="perfil" aria-labelledby="s4">
+    <div class="secao-cabeca">
+      <span class="num">Pergunta 4</span>
+      <h2 id="s4">Idade, estado e mês mudam o resultado?</h2>
+      <p class="resposta">A faixa até 20 anos tem a menor taxa ($idade_min_pct%); as outras ficam entre $idade_outras_min% e $idade_outras_max%. Por estado, vai de $uf_min_pct% ($uf_min) a $uf_max_pct% ($uf_max).</p>
+      <p class="apoio">O volume mensal passou de $mes_primeiro_qtd em $mes_primeiro para $mes_ultimo_qtd em $mes_ultimo, com pico de $mes_max_qtd em $mes_max.</p>
+    </div>
+    <div class="painel">
+      <div class="painel-topo so-com-js">
+        <fieldset class="alternar" id="visao-perfil">
+          <legend>Recorte</legend>
+          <button type="button" class="chip" data-visao="idade" aria-pressed="true">Faixa etária</button>
+          <button type="button" class="chip" data-visao="uf" aria-pressed="false">Estado</button>
+          <button type="button" class="chip" data-visao="mensal" aria-pressed="false">Mês</button>
+        </fieldset>
+      </div>
+      <p class="painel-titulo so-com-js" id="perfil-titulo" aria-live="polite"></p>
+      <div id="graf-perfil"></div>
+      <div class="legenda-media so-com-js" id="perfil-legenda"></div>
+      <img class="reserva-img" src="graficos/faixa_etaria.png" alt="Resolvidas entre as avaliadas por faixa etária" loading="lazy">
+    </div>
+  </section>
+
+  <section class="secao" id="comparar" aria-labelledby="s5">
+    <div class="secao-cabeca">
+      <span class="num">Ferramenta</span>
+      <h2 id="s5">Compare o seu segmento</h2>
+      <p class="resposta">Escolha um segmento e veja onde ele fica contra a média geral e como cada empresa se sai dentro dele.</p>
+      <p class="apoio">No maior segmento, entre as 10 empresas com mais reclamações, a taxa vai de $emp_min_pct% ($emp_min) a $emp_max_pct% ($emp_max). Com poucas avaliadas, a taxa de uma empresa varia mais: confira a coluna "Avaliadas".</p>
+    </div>
+    <div class="painel">
+      <div class="so-com-js">
+        <div class="comparar-controles">
+          <div class="campo">
+            <label for="sel-seg">Segmento</label>
+            <select id="sel-seg"></select>
+          </div>
+          <div class="campo">
+            <label for="busca-emp">Buscar empresa</label>
+            <input type="search" id="busca-emp" placeholder="Nome da empresa" autocomplete="off">
+          </div>
+        </div>
+        <ul class="cartoes" id="cartoes"></ul>
+        <p class="ranking" id="ranking" aria-live="polite"></p>
+        <div class="tabela-rolagem" tabindex="0" role="region" aria-label="Empresas do segmento, com rolagem">
+          <table id="tab-emp">
+            <caption class="so-leitor">Empresas do segmento escolhido com 300 reclamações ou mais. Use os botões do cabeçalho para ordenar.</caption>
+            <thead><tr>
+              <th scope="col" data-campo="nome" data-tipo="texto"><button type="button">Empresa<span class="seta" aria-hidden="true"></span></button></th>
+              <th scope="col" class="num" data-campo="reclamacoes"><button type="button">Reclamações<span class="seta" aria-hidden="true"></span></button></th>
+              <th scope="col" class="num" data-campo="avaliadas"><button type="button">Avaliadas<span class="seta" aria-hidden="true"></span></button></th>
+              <th scope="col" data-campo="resolvida"><button type="button">Resolvidas (entre avaliadas)<span class="seta" aria-hidden="true"></span></button></th>
+              <th scope="col" class="num" data-campo="respondidas"><button type="button">Respondidas<span class="seta" aria-hidden="true"></span></button></th>
+              <th scope="col" class="num" data-campo="oficial"><button type="button">Índice no método oficial (recalculado)<span class="seta" aria-hidden="true"></span></button></th>
+              <th scope="col" class="num" data-campo="nota"><button type="button">Nota<span class="seta" aria-hidden="true"></span></button></th>
+              <th scope="col" class="num" data-campo="tempo"><button type="button">Tempo (dias)<span class="seta" aria-hidden="true"></span></button></th>
+            </tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="nota-tabela">Empresas com 300 reclamações ou mais no período. O traço escuro em cada barra marca a média do segmento. Respondidas é a parte das reclamações que a empresa respondeu; as sem resposta entram no índice no método oficial como não avaliadas. São números da base, sem juízo sobre as empresas.</p>
+      </div>
+      <img class="reserva-img" src="graficos/empresas_top3_segmentos.png" alt="Empresas com mais reclamações nos 3 maiores segmentos" loading="lazy">
+    </div>
+  </section>
+
+  <section class="secao" id="como-foi-feito" aria-labelledby="s6">
+    <div class="secao-cabeca">
+      <span class="num">Método</span>
+      <h2 id="s6">Como foi feito</h2>
+      <p class="apoio">Os números desta página saem dos arquivos em resultados/, gerados por consultas SQL que o analise.py roda.</p>
+    </div>
+    <div>
+      <dl class="feito">
+        <div><dt>Fonte</dt><dd>Dados abertos do <a href="https://www.consumidor.gov.br/pages/dadosabertos/externo/">Consumidor.gov.br</a> (Senacon, Ministério da Justiça), publicados também em <a href="https://dados.gov.br/dados/conjuntos-dados/reclamacoes-do-consumidor-gov-br1">dados.gov.br</a>.</dd></div>
+        <div><dt>Licença</dt><dd>Creative Commons Atribuição (CC BY), conforme a <a href="https://dados.gov.br/dados/conjuntos-dados/reclamacoes-do-consumidor-gov-br1">página do conjunto no dados.gov.br</a>.</dd></div>
+        <div><dt>Período</dt><dd>12 arquivos mensais, de $periodo: $reclamacoes reclamações finalizadas. Lidos em partes e guardados em SQLite só com as colunas usadas.</dd></div>
+        <div><dt>Resolvidas</dt><dd>Taxa calculada só entre quem avaliou (marcou resolvida ou não resolvida). O índice no método oficial (recalculado) conta quem não avaliou como resolvida, por isso fica bem mais alto. Neste recálculo, reclamações sem resposta da empresa também entram como não avaliadas; o número pode diferir do que a plataforma mostra na página de cada empresa.</dd></div>
+        <div><dt>Nota e tempo</dt><dd>A nota (1 a 5) existe só quando o consumidor avalia. O tempo conta os dias até a resposta, só nas respondidas.</dd></div>
+        <div><dt>Cuidados</dt><dd>Quem avalia escolhe avaliar, então a taxa pode ter viés. Segmentos entram com 1.000 reclamações ou mais; empresas no comparador, com 300 ou mais. Nomes de empresas que mudaram foram unificados. Os números mostram associação, não causa.</dd></div>
+      </dl>
+      <div class="acoes">
+        <a class="botao botao-principal" href="https://github.com/CarvalhoO3/reclamacoes-consumidor">Ver o código no GitHub</a>
+        <a class="botao" href="https://carvalhoo3.github.io/">Voltar ao portfólio</a>
+      </div>
+    </div>
+  </section>
+
+  <footer class="rodape">
+    <p>Fonte: Consumidor.gov.br (Senacon/MJSP), dados abertos, licença CC BY. Análise de dados históricos, sem recomendação sobre empresas.</p>
+    <p>Luan Carvalho · SQL (SQLite) · Python (pandas, matplotlib)</p>
+  </footer>
+</main>
+
+<div class="dica" id="dica" aria-hidden="true"></div>
+
+<script id="dados" type="application/json">$dados_json</script>
+<script>
+(function () {
+  "use strict";
+  document.documentElement.classList.add("com-js");
+  var D = JSON.parse(document.getElementById("dados").textContent);
+  var G = D.geral;
+  var calmo = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ---------- formatação ----------
+  function num(v, casas) {
+    if (v === null || v === undefined) return "sem dado";
+    return v.toLocaleString("pt-BR", { minimumFractionDigits: casas || 0, maximumFractionDigits: casas || 0 });
+  }
+  function pct(v) { return v === null || v === undefined ? "sem dado" : num(v, 1) + "%"; }
+  function mil(v) { return v >= 1e6 ? num(v / 1e6, 2) + " mi" : v >= 1e3 ? num(Math.round(v / 1e3)) + " mil" : num(v); }
+  var MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+  function rotMes(m) { var p = m.split("-"); return MESES[+p[1] - 1] + "/" + p[0].slice(2); }
+  function el(tag, cls, texto) { var e = document.createElement(tag); if (cls) e.className = cls; if (texto !== undefined) e.textContent = texto; return e; }
+
+  // ---------- dica flutuante (mouse, toque e teclado) ----------
+  var dica = document.getElementById("dica");
+  function mostrarDica(alvo, linhas, x, y) {
+    dica.textContent = "";
+    linhas.forEach(function (l, i) { dica.appendChild(el(i === 0 ? "b" : "div", null, l)); });
+    if (x === undefined) { var r = alvo.getBoundingClientRect(); x = r.left + Math.min(r.width / 2, 160); y = r.top; }
+    dica.classList.add("visivel");
+    var w = dica.offsetWidth, h = dica.offsetHeight;
+    var left = Math.min(Math.max(8, x - w / 2), window.innerWidth - w - 8);
+    var top = y - h - 12; if (top < 60) top = y + 22;
+    dica.style.transform = "translate(" + Math.round(left) + "px," + Math.round(top) + "px)";
+  }
+  function esconderDica() { dica.classList.remove("visivel"); }
+  function ligarDica(alvo, linhas) {
+    alvo.addEventListener("pointermove", function (e) { if (e.pointerType === "mouse") mostrarDica(alvo, linhas, e.clientX, e.clientY); });
+    alvo.addEventListener("pointerdown", function (e) { if (e.pointerType !== "mouse") mostrarDica(alvo, linhas, e.clientX, e.clientY); });
+    alvo.addEventListener("pointerleave", esconderDica);
+    alvo.addEventListener("focus", function () { if (alvo.matches(":focus-visible")) mostrarDica(alvo, linhas); });
+    alvo.addEventListener("blur", esconderDica);
+  }
+  window.addEventListener("scroll", esconderDica, { passive: true });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") esconderDica(); });
+
+  // crescer do zero na primeira pintura (com "reduzir movimento", aparece pronto)
+  function crescer(barras, eixo) {
+    if (calmo) return;
+    barras.forEach(function (b) { b.dataset.final = b.style.transform; b.style.transform = eixo === "y" ? "scaleY(0)" : "scaleX(0)"; });
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      barras.forEach(function (b, i) { b.style.transitionDelay = Math.min(i * 18, 360) + "ms"; b.style.transform = b.dataset.final; });
+      setTimeout(function () { barras.forEach(function (b) { b.style.transitionDelay = ""; }); }, 900);
+    }); });
+  }
+
+  function alternar(grupo, aoMudar) {
+    var botoes = grupo.querySelectorAll(".chip");
+    botoes.forEach(function (b) {
+      b.addEventListener("click", function () {
+        botoes.forEach(function (o) { o.setAttribute("aria-pressed", o === b ? "true" : "false"); });
+        aoMudar(b.dataset.medida || b.dataset.visao);
+      });
+    });
+  }
+
+  // ---------- barras horizontais ----------
+  // itens: [{nome, valor, rotulo, abaixo, marcada, dica:[...], aoClicar}]
+  // ao trocar a medida, as barras já existentes mudam de tamanho em vez de piscar
+  function desenharBarras(lista, itens, max, media, chave) {
+    var primeira = lista.dataset.chave !== chave;
+    var antes = {};
+    if (!primeira) lista.querySelectorAll(".barra").forEach(function (b) { antes[b.dataset.nome] = b.querySelector(".barra-cheia").style.transform; });
+    lista.dataset.chave = chave;
+    lista.textContent = "";
+    var cheias = [], mudar = [];
+    itens.forEach(function (it) {
+      var li = el("li");
+      var linha = el(it.aoClicar ? "button" : "div", "barra");
+      linha.dataset.nome = it.nome;
+      if (it.aoClicar) { linha.type = "button"; linha.addEventListener("click", it.aoClicar); }
+      else linha.tabIndex = 0;
+      // o leitor de tela lê nome e valor visíveis; o detalhe da dica vai em texto escondido
+      var extra = el("span", "so-leitor", ". " + it.dica.slice(1).join(". "));
+      linha.appendChild(el("span", "barra-nome", it.nome));
+      var trilho = el("span", "barra-trilho");
+      var cheia = el("span", "barra-cheia" + (it.abaixo ? " abaixo" : "") + (it.marcada ? " marcada" : ""));
+      var final = "scaleX(" + Math.max(it.valor / max, 0.004) + ")";
+      cheia.style.transform = final;
+      if (!primeira && antes[it.nome] && !calmo) { cheia.style.transform = antes[it.nome]; mudar.push([cheia, final]); }
+      trilho.appendChild(cheia);
+      if (media !== null) { var m = el("span", "barra-media"); m.style.left = (100 * media / max) + "%"; trilho.appendChild(m); }
+      linha.appendChild(trilho);
+      linha.appendChild(el("span", "barra-valor", it.rotulo));
+      linha.appendChild(extra);
+      ligarDica(linha, it.dica);
+      li.appendChild(linha); lista.appendChild(li); cheias.push(cheia);
+    });
+    if (primeira) crescer(cheias, "x");
+    else if (mudar.length) requestAnimationFrame(function () { requestAnimationFrame(function () { mudar.forEach(function (p) { p[0].style.transform = p[1]; }); }); });
+  }
+
+  function legenda(alvo, partes) {
+    alvo.textContent = "";
+    partes.forEach(function (p) {
+      var s = el("span"); var i = el("i", p.classe || "");
+      if (p.cor) i.style.background = p.cor;
+      s.appendChild(i); s.appendChild(document.createTextNode(p.texto)); alvo.appendChild(s);
+    });
+  }
+  var LEG_MEDIA = function (fmt, maior) {
+    return [
+      { cor: "var(--cobalto)", texto: maior === false ? "mais rápido que a média" : "acima da média geral" },
+      { cor: "var(--abaixo)", texto: maior === false ? "mais lento que a média" : "abaixo da média geral" },
+      { classe: "tracejado", texto: "média geral: " + fmt }
+    ];
+  };
+
+  // ---------- 1. segmentos ----------
+  var MEDIDAS = {
+    resolvida: { titulo: "Resolvidas entre as avaliadas", fmt: pct, geral: G.resolvida, maior: true, max: 100 },
+    nota: { titulo: "Nota média de satisfação (1 a 5)", fmt: function (v) { return num(v, 2); }, geral: G.nota, maior: true, max: 5 },
+    tempo: { titulo: "Tempo médio de resposta, em dias (mais rápido no topo)", fmt: function (v) { return num(v, 1) + " d"; }, geral: G.tempo, maior: false },
+    reclamacoes: { titulo: "Reclamações finalizadas no período", fmt: mil, geral: null, maior: true }
+  };
+  var estadoSeg = { medida: "resolvida", pequenos: false };
+  var listaSeg = document.getElementById("graf-seg");
+  function desenharSeg() {
+    var c = estadoSeg.medida, m = MEDIDAS[c];
+    var segs = D.segmentos.filter(function (s) { return estadoSeg.pequenos || s.reclamacoes >= 10000; });
+    segs.sort(function (a, b) { return m.maior ? b[c] - a[c] : a[c] - b[c]; });
+    var max = m.max || Math.max.apply(null, segs.map(function (s) { return s[c]; }).concat(m.geral || 0));
+    document.getElementById("seg-titulo").textContent = m.titulo + " · " + segs.length + " segmentos";
+    desenharBarras(listaSeg, segs.map(function (s) {
+      var pior = m.geral === null ? false : (m.maior ? s[c] < m.geral : s[c] > m.geral);
+      return {
+        nome: s.nome, valor: s[c], rotulo: m.fmt(s[c]), abaixo: pior,
+        dica: [s.nome, num(s.reclamacoes) + " reclamações", "Resolvidas entre avaliadas: " + pct(s.resolvida) + " (" + pct(s.avaliadas) + " avaliaram)",
+               "Nota " + num(s.nota, 2) + " · tempo médio " + num(s.tempo, 1) + " dias", "Clique para ver as empresas"],
+        aoClicar: function () { escolherSegmento(s.nome, true); }
+      };
+    }), max, m.geral, "seg-" + estadoSeg.pequenos);
+    marcarAtivo();
+    legenda(document.getElementById("seg-legenda"), m.geral === null
+      ? [{ cor: "var(--cobalto)", texto: "reclamações no período" }]
+      : LEG_MEDIA(m.fmt(m.geral), m.maior));
+  }
+  alternar(document.getElementById("medida-seg"), function (v) { estadoSeg.medida = v; desenharSeg(); });
+  document.getElementById("seg-pequenos").addEventListener("change", function (e) { estadoSeg.pequenos = e.target.checked; desenharSeg(); });
+
+  // ---------- 2. tempo ----------
+  function desenharColunas(lista, eixo, itens) {
+    var max = Math.max.apply(null, itens.map(function (t) { return t.valor; }));
+    var cheias = [];
+    itens.forEach(function (t) {
+      var li = el("li", "coluna"); li.tabIndex = 0;
+      var c = el("span", "coluna-cheia" + (t.fora ? " fora" : ""));
+      c.style.transform = "scaleY(" + (t.valor / max) + ")";
+      var v = el("span", "coluna-valor" + (t.escondeCelular ? " esconde-celular" : ""), t.rotulo);
+      v.style.bottom = "calc(" + (100 * t.valor / max) + "% + 4px)";
+      c.setAttribute("aria-hidden", "true"); v.setAttribute("aria-hidden", "true");
+      li.appendChild(c); li.appendChild(v);
+      li.appendChild(el("span", "so-leitor", t.dica.join(". ")));
+      ligarDica(li, t.dica);
+      lista.appendChild(li); cheias.push(c);
+      eixo.appendChild(el("li", null, t.eixo));
+    });
+    crescer(cheias, "y");
+  }
+  desenharColunas(document.getElementById("graf-tempo"), document.getElementById("eixo-tempo"), D.tempo.map(function (t, i) {
+    var nomeDia = t.rotulo === "11 ou mais" ? "11 dias ou mais" : t.rotulo + (t.rotulo === "1" ? " dia" : " dias");
+    return {
+      valor: t.pct, rotulo: num(t.pct, 1), fora: i > 5, escondeCelular: true, eixo: t.rotulo === "11 ou mais" ? "11+" : t.rotulo,
+      dica: [nomeDia, pct(t.pct) + " das respondidas (" + num(t.reclamacoes) + ")", "Acumulado até aqui: " + pct(t.pct_acumulado)]
+    };
+  }));
+
+  // ---------- 3. problemas ----------
+  var estadoProb = { medida: "participacao_pct" };
+  function desenharProb() {
+    var c = estadoProb.medida, resolv = c === "pct_resolvida_entre_avaliadas";
+    var probs = D.problemas.slice().sort(function (a, b) { return b[c] - a[c]; });
+    var max = resolv ? 100 : Math.max.apply(null, probs.map(function (p) { return p[c]; }));
+    document.getElementById("prob-titulo").textContent = resolv
+      ? "Resolvidas entre as avaliadas, nos 10 problemas mais citados"
+      : "Parte de todas as reclamações, nos 10 problemas mais citados";
+    desenharBarras(document.getElementById("graf-prob"), probs.map(function (p, i) {
+      return {
+        nome: p.problema, valor: p[c], rotulo: pct(p[c]),
+        abaixo: resolv && p[c] < G.resolvida, marcada: !resolv && i === 0,
+        dica: [p.problema, "Grupo: " + p.grupo_problema, num(p.reclamacoes) + " reclamações (" + pct(p.participacao_pct) + ")",
+               "Resolvidas entre avaliadas: " + pct(p.pct_resolvida_entre_avaliadas) + " · nota " + num(p.nota_media, 2)]
+      };
+    }), max, resolv ? G.resolvida : null, "prob");
+    legenda(document.getElementById("prob-legenda"), resolv
+      ? LEG_MEDIA(pct(G.resolvida), true)
+      : [{ cor: "var(--marca-texto)", texto: "o mais citado" }, { cor: "var(--cobalto)", texto: "demais problemas" }]);
+  }
+  alternar(document.getElementById("medida-prob"), function (v) { estadoProb.medida = v; desenharProb(); });
+
+  // ---------- 4. perfil: idade, UF, mês ----------
+  var alvoPerfil = document.getElementById("graf-perfil");
+  function desenharPerfil(visao) {
+    alvoPerfil.textContent = "";
+    var titulo = document.getElementById("perfil-titulo"), leg = document.getElementById("perfil-legenda");
+    if (visao === "mensal") {
+      titulo.textContent = "Reclamações finalizadas por mês";
+      var lista = el("ul", "colunas"), eixo = el("ul", "eixo"); eixo.setAttribute("aria-hidden", "true");
+      lista.setAttribute("aria-label", "Reclamações por mês");
+      alvoPerfil.appendChild(lista); alvoPerfil.appendChild(eixo);
+      var maior = Math.max.apply(null, D.mensal.map(function (m) { return m.reclamacoes; }));
+      desenharColunas(lista, eixo, D.mensal.map(function (m) {
+        return {
+          valor: m.reclamacoes, rotulo: mil(m.reclamacoes), fora: m.reclamacoes !== maior, escondeCelular: true, eixo: rotMes(m.mes).replace("/", "\n"),
+          dica: [rotMes(m.mes), num(m.reclamacoes) + " reclamações", "Resolvidas entre avaliadas: " + pct(m.pct_resolvida_entre_avaliadas), "Nota " + num(m.nota_media, 2) + " · tempo " + num(m.tempo_medio_dias, 1) + " dias"]
+        };
+      }));
+      legenda(leg, [{ cor: "var(--cobalto)", texto: "mês com mais reclamações" }, { cor: "var(--abaixo)", texto: "demais meses" }]);
+      return;
+    }
+    var dados = visao === "idade" ? D.idade.slice() : D.uf.slice().sort(function (a, b) { return b.pct_resolvida_entre_avaliadas - a.pct_resolvida_entre_avaliadas; });
+    titulo.textContent = visao === "idade" ? "Resolvidas entre as avaliadas, por faixa etária" : "Resolvidas entre as avaliadas, por estado (27 UFs)";
+    var ul = el("ul", "barras"); alvoPerfil.appendChild(ul);
+    desenharBarras(ul, dados.map(function (d) {
+      var nome = visao === "idade" ? d.faixa_etaria : d.uf;
+      return {
+        nome: nome, valor: d.pct_resolvida_entre_avaliadas, rotulo: pct(d.pct_resolvida_entre_avaliadas), abaixo: d.pct_resolvida_entre_avaliadas < G.resolvida,
+        dica: [nome, num(d.reclamacoes) + " reclamações (" + pct(d.participacao_pct) + " do total)", "Resolvidas entre avaliadas: " + pct(d.pct_resolvida_entre_avaliadas), "Nota média " + num(d.nota_media, 2)]
+      };
+    }), 100, G.resolvida, visao);
+    legenda(leg, LEG_MEDIA(pct(G.resolvida), true));
+  }
+  alternar(document.getElementById("visao-perfil"), desenharPerfil);
+
+  // ---------- tabelas ordenáveis ----------
+  function tabelaOrdenavel(tabela, estado, redesenhar) {
+    tabela.querySelectorAll("th[data-campo]").forEach(function (th) {
+      th.querySelector("button").addEventListener("click", function () {
+        var campo = th.dataset.campo;
+        if (estado.campo === campo) estado.asc = !estado.asc;
+        else { estado.campo = campo; estado.asc = th.dataset.tipo === "texto"; }
+        redesenhar();
+      });
+    });
+  }
+  function marcarOrdem(tabela, estado) {
+    tabela.querySelectorAll("th[data-campo]").forEach(function (th) {
+      var ativo = th.dataset.campo === estado.campo;
+      if (ativo) th.setAttribute("aria-sort", estado.asc ? "ascending" : "descending"); else th.removeAttribute("aria-sort");
+      th.querySelector(".seta").textContent = ativo ? (estado.asc ? "▲" : "▼") : "";
+    });
+  }
+  function ordenar(lista, estado) {
+    var c = estado.campo, s = estado.asc ? 1 : -1;
+    return lista.slice().sort(function (a, b) {
+      var x = a[c], y = b[c];
+      if (x === null) return 1; if (y === null) return -1;
+      return (typeof x === "string" ? x.localeCompare(y, "pt-BR") : x - y) * s;
+    });
+  }
+  function celula(tr, texto, classe) { var td = el("td", classe, texto); tr.appendChild(td); return td; }
+
+  var tabSeg = document.getElementById("tab-seg"), ordSeg = { campo: "reclamacoes", asc: false };
+  function desenharTabSeg() {
+    var corpo = tabSeg.tBodies[0]; corpo.textContent = "";
+    ordenar(D.segmentos, ordSeg).forEach(function (s) {
+      var tr = el("tr");
+      celula(tr, s.nome, "nome"); celula(tr, num(s.reclamacoes), "num"); celula(tr, pct(s.resolvida), "num");
+      celula(tr, pct(s.oficial), "num"); celula(tr, pct(s.avaliadas), "num"); celula(tr, num(s.nota, 2), "num"); celula(tr, num(s.tempo, 1), "num");
+      corpo.appendChild(tr);
+    });
+    marcarOrdem(tabSeg, ordSeg);
+  }
+  tabelaOrdenavel(tabSeg, ordSeg, desenharTabSeg);
+
+  // ---------- comparador ----------
+  var sel = document.getElementById("sel-seg"), busca = document.getElementById("busca-emp");
+  var tabEmp = document.getElementById("tab-emp"), ordEmp = { campo: "reclamacoes", asc: false };
+  D.segmentos.slice().sort(function (a, b) { return b.reclamacoes - a.reclamacoes; }).forEach(function (s) {
+    var o = el("option", null, s.nome + " (" + num(s.reclamacoes) + ")"); o.value = s.nome; sel.appendChild(o);
+  });
+  function posicao(campo, nome, maior) {
+    var ord = D.segmentos.slice().sort(function (a, b) { return maior ? b[campo] - a[campo] : a[campo] - b[campo]; });
+    return ord.findIndex(function (s) { return s.nome === nome; }) + 1;
+  }
+  function cartao(rotulo, valor, geral) {
+    var li = el("li");
+    li.appendChild(el("span", "c-rotulo", rotulo));
+    li.appendChild(el("span", "c-valor", valor));
+    var g = el("span", "c-geral");
+    if (geral.dif !== undefined) {
+      var melhor = geral.maior ? geral.dif > 0 : geral.dif < 0;
+      g.appendChild(el("span", "sinal", Math.abs(geral.dif) < 1e-9 ? "igual à média" : (melhor ? "▲ melhor que a média" : "▼ pior que a média")));
+      g.appendChild(document.createTextNode(" · geral " + geral.texto));
+    } else g.textContent = geral.texto;
+    li.appendChild(g);
+    return li;
+  }
+  function marcarAtivo() {
+    listaSeg.querySelectorAll(".barra").forEach(function (b) { b.classList.toggle("ativa", b.dataset.nome === sel.value); });
+  }
+  function desenharComparador() {
+    var nome = sel.value;
+    var s = D.segmentos.find(function (x) { return x.nome === nome; });
+    var cards = document.getElementById("cartoes"); cards.textContent = "";
+    cards.appendChild(cartao("Reclamações", num(s.reclamacoes), { texto: pct(s.avaliadas) + " avaliadas" }));
+    cards.appendChild(cartao("Resolvidas (entre avaliadas)", pct(s.resolvida), { dif: s.resolvida - G.resolvida, maior: true, texto: pct(G.resolvida) }));
+    cards.appendChild(cartao("Índice no método oficial (recalculado)", pct(s.oficial), { texto: "geral " + pct(G.oficial) }));
+    cards.appendChild(cartao("Nota média", num(s.nota, 2), { dif: s.nota - G.nota, maior: true, texto: num(G.nota, 2) }));
+    cards.appendChild(cartao("Tempo médio", num(s.tempo, 1) + " dias", { dif: s.tempo - G.tempo, maior: false, texto: num(G.tempo, 1) + " dias" }));
+    var r = document.getElementById("ranking"); r.textContent = "";
+    r.appendChild(document.createTextNode("Entre os " + D.segmentos.length + " segmentos com 1.000 reclamações ou mais, este é o "));
+    r.appendChild(el("strong", null, posicao("resolvida", nome, true) + "º em resolvidas"));
+    r.appendChild(document.createTextNode(", o " + posicao("nota", nome, true) + "º em nota e o " + posicao("tempo", nome, false) + "º em tempo de resposta (1º = melhor)."));
+
+    var termo = busca.value.trim().toLocaleLowerCase("pt-BR");
+    var emps = D.empresas.filter(function (e) { return e.segmento === nome && (!termo || e.nome.toLocaleLowerCase("pt-BR").indexOf(termo) >= 0); });
+    var corpo = tabEmp.tBodies[0]; corpo.textContent = "";
+    if (!emps.length) {
+      var tr0 = el("tr"), td0 = el("td", "vazio", termo ? "Nenhuma empresa com esse nome neste segmento. Apague a busca para ver todas." : "Nenhuma empresa deste segmento tem 300 reclamações ou mais.");
+      td0.colSpan = 8; tr0.appendChild(td0); corpo.appendChild(tr0);
+    }
+    ordenar(emps, ordEmp).forEach(function (e) {
+      var tr = el("tr");
+      celula(tr, e.nome, "nome"); celula(tr, num(e.reclamacoes), "num"); celula(tr, num(e.avaliadas), "num");
+      var td = celula(tr, pct(e.resolvida), "mini-barra");
+      if (e.resolvida !== null) {
+        var t = el("span", "trilho"), f = el("span", e.resolvida < s.resolvida ? "abaixo" : "");
+        f.style.width = e.resolvida + "%"; var m = el("i"); m.style.left = s.resolvida + "%";
+        t.appendChild(f); t.appendChild(m); t.setAttribute("aria-hidden", "true"); td.appendChild(t);
+      }
+      celula(tr, pct(e.respondidas), "num"); celula(tr, pct(e.oficial), "num"); celula(tr, num(e.nota, 2), "num"); celula(tr, num(e.tempo, 1), "num");
+      corpo.appendChild(tr);
+    });
+    marcarOrdem(tabEmp, ordEmp);
+    marcarAtivo();
+  }
+  function escolherSegmento(nome, rolar) {
+    sel.value = nome; busca.value = ""; desenharComparador();
+    if (rolar) {
+      document.getElementById("comparar").scrollIntoView({ behavior: calmo ? "auto" : "smooth", block: "start" });
+      sel.focus({ preventScroll: true });
+    }
+  }
+  sel.addEventListener("change", function () { busca.value = ""; desenharComparador(); });
+  busca.addEventListener("input", desenharComparador);
+  tabelaOrdenavel(tabEmp, ordEmp, desenharComparador);
+
+  escolherSegmento(sel.options[0].value, false);
+  desenharSeg(); desenharProb(); desenharPerfil("idade"); desenharTabSeg();
+})();
+</script>
+</body>
+</html>

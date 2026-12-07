@@ -1,0 +1,8 @@
+﻿ordem,faixa_etaria,reclamacoes,participacao_pct,pct_avaliadas,pct_resolvida_entre_avaliadas,nota_media
+1,até 20 anos,118982,2.8,24.8,29.6,2.26
+2,entre 21 a 30 anos,1103108,25.8,26.6,36.4,2.39
+3,entre 31 a 40 anos,1386192,32.4,31.7,39.2,2.43
+4,entre 41 a 50 anos,941360,22.0,34.2,38.0,2.39
+5,entre 51 a 60 anos,413587,9.7,33.2,37.0,2.39
+6,entre 61 a 70 anos,226099,5.3,29.0,37.3,2.39
+7,mais de 70 anos,89560,2.1,25.9,36.8,2.4

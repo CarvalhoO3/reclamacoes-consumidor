@@ -1,0 +1,8 @@
+# arquivos baixados do Consumidor.gov.br e o banco SQLite montado a partir deles (grandes)
+dados/
+__pycache__/
+.venv/
+linkedin.txt
+prints-v2/
+.playwright-mcp/
+DESIGN-REGISTRO.md

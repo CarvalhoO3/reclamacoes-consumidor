@@ -7,10 +7,12 @@ O que faz:
    confere cada um e guarda só as colunas usadas num banco SQLite
    (dados/reclamacoes.sqlite, recriado a cada execução).
 2. Roda as consultas da pasta sql/ e salva cada resultado em resultados/.
-3. Gera os gráficos em graficos/.
-4. Escreve resultados/numeros.json, resultados/conclusoes.md e painel.html.
+3. Calcula os intervalos de confiança (bootstrap por empresa) e os testes.
+4. Gera os gráficos em graficos/.
+5. Escreve resultados/numeros.json, resultados/conclusoes.md e painel.html.
 
 Como rodar:  python -I analise.py
+Para refazer só as contas, sem recarregar os CSV:  python -I analise.py --usar-banco
 """
 import html
 import json
@@ -26,6 +28,7 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 
 sys.stdout.reconfigure(encoding="utf-8")
@@ -94,6 +97,13 @@ AZUL = "#257de0"
 AZUL_ESCURO = "#1757ac"
 CINZA = "#9aa5b1"
 TEXTO = "#222222"
+VERDE = "#00806B"
+TELHA = "#C2452A"
+
+# estatística: semente fixa para os números se repetirem a cada execução
+SEMENTE = 20261214
+REAMOSTRAGENS = 4000
+PERMUTACOES = 20000
 MESES = "jan fev mar abr mai jun jul ago set out nov dez".split()
 
 plt.rcParams.update({
@@ -225,12 +235,105 @@ def rodar_consultas(con):
         df = pd.read_sql_query(arquivo.read_text(encoding="utf-8"), con)
         df.to_csv(RESULTADOS / f"{arquivo.stem}.csv", index=False, encoding="utf-8-sig")
         resultados[arquivo.stem] = df
-        if arquivo.stem != "09_empresas_por_segmento":
+        if arquivo.stem not in ("09_empresas_por_segmento", "11_contagens_por_empresa"):
             print(f"\n{arquivo.name}\n{df.to_string(index=False)}")
     return resultados
 
 
-# ---------- 2. gráficos ----------
+# ---------- 2. estatística ----------
+
+def spearman(x, y):
+    """Correlação de Spearman: correlação de Pearson entre as posições."""
+    return float(np.corrcoef(pd.Series(x).rank(), pd.Series(y).rank())[0, 1])
+
+
+def teste_permutacao(x, y, rng):
+    """p-valor bilateral de Spearman por permutação (sem scipy)."""
+    rx, ry = pd.Series(x).rank().to_numpy(), pd.Series(y).rank().to_numpy()
+    observado = np.corrcoef(rx, ry)[0, 1]
+    extremos = sum(abs(np.corrcoef(rx, rng.permutation(ry))[0, 1]) >= abs(observado)
+                   for _ in range(PERMUTACOES))
+    return float(observado), (extremos + 1) / (PERMUTACOES + 1)
+
+
+def estatistica(r):
+    """Intervalos de 95% por bootstrap de empresas e os testes das duas réguas.
+
+    Reamostro empresas, e não reclamações, porque reclamações da mesma empresa
+    não são independentes. Tratar cada reclamação como sorteio independente
+    daria um intervalo estreito demais (o de Wilson fica guardado para comparar).
+    """
+    rng = np.random.default_rng(SEMENTE)
+    emp = r["11_contagens_por_empresa"]
+    reguas = r["10_duas_reguas_por_segmento"].copy()
+
+    # geral: reamostra as empresas da base inteira
+    res = emp["marcou_resolvida"].to_numpy()
+    aval = res + emp["marcou_nao_resolvida"].to_numpy()
+    idx = rng.integers(0, len(emp), (REAMOSTRAGENS, len(emp)))
+    taxas = res[idx].sum(1) / aval[idx].sum(1)
+    p, n = res.sum() / aval.sum(), aval.sum()
+    z = 1.96  # Wilson, tratando cada avaliação como independente
+    centro = (p + z * z / (2 * n)) / (1 + z * z / n)
+    meia = z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / (1 + z * z / n)
+
+    # por segmento: reamostra as empresas dentro de cada segmento
+    amostras = {}
+    for seg in reguas["segmento"]:
+        e = emp[emp["segmento"] == seg]
+        rs = e["marcou_resolvida"].to_numpy()
+        av = rs + e["marcou_nao_resolvida"].to_numpy()
+        ofi = rs + e["nao_avaliou"].to_numpy()
+        tot = e["reclamacoes"].to_numpy()
+        i = rng.integers(0, len(e), (REAMOSTRAGENS, len(e)))
+        amostras[seg] = (rs[i].sum(1) / av[i].sum(1), ofi[i].sum(1) / tot[i].sum(1), len(e))
+    aval_boot = pd.DataFrame({s: a[0] for s, a in amostras.items()})
+    ofi_boot = pd.DataFrame({s: a[1] for s, a in amostras.items()})
+    # posição em cada reamostragem (1 = maior taxa)
+    pos_aval = aval_boot.rank(axis=1, ascending=False, method="min")
+    pos_ofi = ofi_boot.rank(axis=1, ascending=False, method="min")
+    reguas["empresas"] = [amostras[s][2] for s in reguas["segmento"]]
+    reguas["ic_baixo_pct"] = [round(100 * np.percentile(aval_boot[s], 2.5), 1) for s in reguas["segmento"]]
+    reguas["ic_alto_pct"] = [round(100 * np.percentile(aval_boot[s], 97.5), 1) for s in reguas["segmento"]]
+    for nome, pos in (("avaliadas", pos_aval), ("oficial", pos_ofi)):
+        reguas[f"posicao_{nome}_ic_melhor"] = [int(np.percentile(pos[s], 2.5)) for s in reguas["segmento"]]
+        reguas[f"posicao_{nome}_ic_pior"] = [int(np.ceil(np.percentile(pos[s], 97.5))) for s in reguas["segmento"]]
+    reguas.to_csv(RESULTADOS / "12_intervalos_por_segmento.csv", index=False, encoding="utf-8-sig")
+
+    # as duas réguas concordam na ordem dos segmentos?
+    rho_reguas, p_reguas = teste_permutacao(reguas["regua_oficial_pct"], reguas["regua_avaliadas_pct"], rng)
+    # empresas com mais avaliações têm taxa diferente? (só empresas com 1.000 reclamações ou mais)
+    grandes = emp[emp["reclamacoes"] >= 1000]
+    av_g = grandes["marcou_resolvida"] + grandes["marcou_nao_resolvida"]
+    grandes = grandes[av_g > 0]
+    av_g = av_g[av_g > 0]
+    rho_aval, p_aval = teste_permutacao(av_g / grandes["reclamacoes"],
+                                        grandes["marcou_resolvida"] / av_g, rng)
+
+    est = {
+        "taxa": float(p),
+        "ic_baixo": float(np.percentile(taxas, 2.5)),
+        "ic_alto": float(np.percentile(taxas, 97.5)),
+        "wilson_baixo": float(centro - meia),
+        "wilson_alto": float(centro + meia),
+        "empresas_reamostradas": int(len(emp)),
+        "reamostragens": REAMOSTRAGENS,
+        "segmentos_comparados": int(len(reguas)),
+        "rho_reguas": rho_reguas, "p_reguas": p_reguas,
+        "empresas_grandes": int(len(grandes)),
+        "rho_avaliacao_solucao": rho_aval, "p_avaliacao_solucao": p_aval,
+        "permutacoes": PERMUTACOES,
+    }
+    print("\nEstatística")
+    for chave, valor in est.items():
+        print(f"  {chave}: {valor}")
+    print(reguas[["segmento", "regua_avaliadas_pct", "ic_baixo_pct", "ic_alto_pct",
+                  "posicao_oficial", "posicao_avaliadas", "posicao_avaliadas_ic_melhor",
+                  "posicao_avaliadas_ic_pior"]].to_string(index=False))
+    return est, reguas
+
+
+# ---------- 3. gráficos ----------
 
 def salvar(fig, nome):
     fig.tight_layout()
@@ -270,6 +373,34 @@ def grafico_solucao_segmentos(seg, geral):
     ax.set_title("Reclamações resolvidas, entre as avaliadas pelo consumidor\n"
                  "12 segmentos com mais reclamações", loc="left")
     salvar(fig, "solucao_por_segmento.png")
+
+
+def grafico_duas_reguas(reguas, est):
+    """Para cada segmento: a faixa do possível (piso a teto), a régua oficial
+    (que é o teto) e a taxa entre quem avaliou com o intervalo de 95%."""
+    df = reguas.sort_values("regua_avaliadas_pct").reset_index(drop=True)
+    fig, ax = plt.subplots(figsize=(10, 10.5))
+    y = np.arange(len(df))
+    ax.hlines(y, df["piso_pct"], df["regua_oficial_pct"], color="#d8d2c4", linewidth=7, zorder=1)
+    ax.hlines(y, df["ic_baixo_pct"], df["ic_alto_pct"], color=VERDE, linewidth=1.6, zorder=2)
+    ax.scatter(df["regua_avaliadas_pct"], y, s=34, color=VERDE, zorder=3, label="entre quem avaliou (com intervalo de 95%)")
+    ax.scatter(df["regua_oficial_pct"], y, s=34, facecolor="white", edgecolor=TELHA, linewidth=1.6, zorder=3,
+               label="índice no método oficial (recalculado)")
+    nomes = [f"{curto(s, 46)}  ({o}º → {a}º)" for s, o, a in
+             zip(df["segmento"], df["posicao_oficial"], df["posicao_avaliadas"])]
+    ax.set_yticks(y)
+    ax.set_yticklabels(nomes, fontsize=9)
+    ax.tick_params(axis="y", length=0)
+    ax.set_xlim(0, 100)
+    ax.set_xlabel("% de reclamações resolvidas")
+    ax.grid(axis="x", color="#ece8df")
+    ax.set_axisbelow(True)
+    ax.legend(loc="upper left", bbox_to_anchor=(0, -0.07), ncol=2, fontsize=9, frameon=False)
+    ax.set_title("Duas réguas para os mesmos segmentos\n", loc="left", fontsize=13)
+    ax.text(0, 1.012, f"{len(df)} segmentos com 10 mil reclamações ou mais. Entre parênteses: posição pela régua "
+            "oficial → por quem avaliou.\nFaixa bege: do piso (só quem marcou resolvida) ao teto (régua oficial).",
+            transform=ax.transAxes, fontsize=9.5, color="#444444", va="bottom")
+    salvar(fig, "duas_reguas.png")
 
 
 def grafico_volume_segmentos(seg):
@@ -359,9 +490,17 @@ def grafico_mensal(mensal):
     salvar(fig, "mensal.png")
 
 
-# ---------- 3. números e conclusões ----------
+# ---------- 4. números e conclusões ----------
 
-def calcular_numeros(r):
+def valor_p(p):
+    return "< 0,001" if p < 0.001 else br(p, 3)
+
+
+def faixa_posicoes(melhor, pior):
+    return f"{melhor}º" if melhor == pior else f"{melhor}º a {pior}º"
+
+
+def calcular_numeros(r, est, reguas):
     g = r["00_visao_geral"].iloc[0]
     vol = r["01_volume_por_segmento"]
     seg = r["02_indicadores_por_segmento"]
@@ -397,6 +536,13 @@ def calcular_numeros(r):
     uf_min_pct = uf["pct_resolvida_entre_avaliadas"].min()
     ufs_max = uf[uf["pct_resolvida_entre_avaliadas"] == uf_max_pct]["uf"].tolist()
     ufs_min = uf[uf["pct_resolvida_entre_avaliadas"] == uf_min_pct]["uf"].tolist()
+
+    lider_r = reguas.set_index("segmento").loc[lider["segmento"]]
+    maior_queda = reguas["posicoes_que_muda"].min()
+    cai = reguas[reguas["posicoes_que_muda"] == maior_queda]
+    sobe = reguas.sort_values("posicoes_que_muda").iloc[-1]
+    # segmentos que caem 10 posições ou mais ao trocar de régua
+    caem_muito = reguas[reguas["posicoes_que_muda"] <= -10].sort_values("reclamacoes", ascending=False)
 
     t = {
         "periodo": f"{rotulo_mes(MESES_ARQUIVOS[0])} a {rotulo_mes(MESES_ARQUIVOS[-1])}",
@@ -453,9 +599,48 @@ def calcular_numeros(r):
         "mes_max_qtd": milhares(mensal["reclamacoes"].max()),
         "mes_min": rotulo_mes(mensal.loc[mensal["reclamacoes"].idxmin(), "mes"]),
         "mes_min_qtd": milhares(mensal["reclamacoes"].min()),
+        # estatística (bootstrap de empresas e testes de permutação)
+        "ic_baixo": br(100 * est["ic_baixo"]),
+        "ic_alto": br(100 * est["ic_alto"]),
+        "wilson_baixo": br(100 * est["wilson_baixo"], 2),
+        "wilson_alto": br(100 * est["wilson_alto"], 2),
+        "empresas_reamostradas": inteiro(est["empresas_reamostradas"]),
+        "reamostragens": inteiro(est["reamostragens"]),
+        "permutacoes": inteiro(est["permutacoes"]),
+        "seg_comparados": inteiro(est["segmentos_comparados"]),
+        "rho_reguas": br(est["rho_reguas"], 2),
+        "p_reguas": valor_p(est["p_reguas"]),
+        "empresas_grandes": inteiro(est["empresas_grandes"]),
+        "rho_aval": br(est["rho_avaliacao_solucao"], 2),
+        "p_aval": valor_p(est["p_avaliacao_solucao"]),
+        "lider_pos_oficial": f"{int(lider_r['posicao_oficial'])}º",
+        "lider_pos_avaliadas": f"{int(lider_r['posicao_avaliadas'])}º",
+        "lider_pos_ic": faixa_posicoes(int(lider_r["posicao_avaliadas_ic_melhor"]),
+                                       int(lider_r["posicao_avaliadas_ic_pior"])),
+        "lider_pos_oficial_ic": faixa_posicoes(int(lider_r["posicao_oficial_ic_melhor"]),
+                                               int(lider_r["posicao_oficial_ic_pior"])),
+        "lider_ic_baixo": br(lider_r["ic_baixo_pct"]),
+        "lider_ic_alto": br(lider_r["ic_alto_pct"]),
+        "lider_regua_avaliadas": br(lider_r["regua_avaliadas_pct"]),
+        "lider_regua_oficial": br(lider_r["regua_oficial_pct"]),
+        "caem_muito": "; ".join(caem_muito["segmento"]),
+        "caem_muito_qtd": inteiro(len(caem_muito)),
+        "cai_seg": " e ".join(cai["segmento"]),
+        "cai_posicoes": inteiro(-maior_queda),
+        "sobe_seg": sobe["segmento"],
+        "sobe_posicoes": inteiro(sobe["posicoes_que_muda"]),
+        "sobe_de": f"{int(sobe['posicao_oficial'])}º",
+        "sobe_para": f"{int(sobe['posicao_avaliadas'])}º",
     }
 
     conclusoes = [
+        f"Duas réguas: entre os consumidores que avaliaram, {t['pct_resolvida']}% tiveram o problema "
+        f"resolvido (intervalo de 95% de {t['ic_baixo']}% a {t['ic_alto']}%, reamostrando empresas). O índice "
+        f"no método oficial dá {t['indice_oficial']}% porque conta como resolvido quem não avaliou; ele é o "
+        f"teto do que é possível, e o piso é {t['pct_marcou_resolvida']}%. Nos {t['seg_comparados']} segmentos "
+        f"com 10 mil reclamações ou mais, as duas réguas concordam só em parte na ordem (Spearman "
+        f"{t['rho_reguas']}, p {t['p_reguas']}): {t['seg_lider']} passa do {t['lider_pos_oficial']} para o "
+        f"{t['lider_pos_avaliadas']} lugar.",
         f"Volume: foram {t['reclamacoes']} reclamações finalizadas de {t['periodo']}, envolvendo "
         f"{t['empresas']} empresas. O segmento {t['seg_lider']} sozinho tem {t['seg_lider_pct']}% "
         f"delas, e os 3 maiores segmentos somam {t['top3_pct']}%. O volume mensal passou de "
@@ -486,9 +671,9 @@ def calcular_numeros(r):
     return t, conclusoes
 
 
-# ---------- 4. painel ----------
+# ---------- 5. painel ----------
 
-def gerar_painel(t, conclusoes, r):
+def gerar_painel(t, conclusoes, r, reguas):
     seg = r["02_indicadores_por_segmento"]
     emp = r["09_empresas_por_segmento"]
     geral = r["00_visao_geral"].iloc[0]
@@ -511,6 +696,14 @@ def gerar_painel(t, conclusoes, r):
         "idade": r["06_faixa_etaria"].drop(columns="ordem").to_dict("records"),
         "uf": r["07_uf"].to_dict("records"),
         "mensal": r["08_mensal"].to_dict("records"),
+        "reguas": [
+            {"nome": g.segmento, "reclamacoes": int(g.reclamacoes), "piso": float(g.piso_pct),
+             "avaliadas": float(g.regua_avaliadas_pct), "oficial": float(g.regua_oficial_pct),
+             "ic_baixo": float(g.ic_baixo_pct), "ic_alto": float(g.ic_alto_pct),
+             "pos_oficial": int(g.posicao_oficial), "pos_avaliadas": int(g.posicao_avaliadas),
+             "pos_ic": [int(g.posicao_avaliadas_ic_melhor), int(g.posicao_avaliadas_ic_pior)]}
+            for g in reguas.itertuples()
+        ],
         "segmentos": [
             {"nome": s.segmento, "reclamacoes": int(s.reclamacoes),
              "respondidas": float(s.pct_respondidas), "avaliadas": float(s.pct_avaliadas),
@@ -541,11 +734,20 @@ def gerar_painel(t, conclusoes, r):
     (PASTA / "painel.html").write_text(modelo.substitute(valores), encoding="utf-8")
 
 
+def pt_para_en(texto):
+    """'4.278.888' -> '4,278,888'; '37,7' -> '37.7' (para o README em inglês)."""
+    return texto.replace(".", "_").replace(",", ".").replace("_", ",")
+
+
 def main():
     GRAFICOS.mkdir(exist_ok=True)
-    con = carregar_banco()
+    if "--usar-banco" in sys.argv and BANCO.exists():
+        con = sqlite3.connect(BANCO)
+    else:
+        con = carregar_banco()
     r = rodar_consultas(con)
     con.close()
+    est, reguas = estatistica(r)
 
     geral = r["00_visao_geral"].iloc[0]
     grafico_solucao_segmentos(r["02_indicadores_por_segmento"], geral)
@@ -555,15 +757,19 @@ def main():
     grafico_problemas(r["05_problemas"])
     grafico_idade(r["06_faixa_etaria"])
     grafico_mensal(r["08_mensal"])
+    grafico_duas_reguas(reguas, est)
 
-    t, conclusoes = calcular_numeros(r)
+    t, conclusoes = calcular_numeros(r, est, reguas)
+    # mesmos números no formato inglês, só os que são numéricos
+    en = {k: pt_para_en(v) for k, v in t.items() if v and all(c in "0123456789.,º" for c in v)}
     (RESULTADOS / "numeros.json").write_text(
-        json.dumps({"texto": t, "conclusoes": conclusoes}, ensure_ascii=False, indent=2),
+        json.dumps({"texto": t, "en": en, "estatistica": est, "conclusoes": conclusoes},
+                   ensure_ascii=False, indent=2),
         encoding="utf-8")
     (RESULTADOS / "conclusoes.md").write_text(
         "\n".join(f"{i}. {c}" for i, c in enumerate(conclusoes, start=1)) + "\n",
         encoding="utf-8")
-    gerar_painel(t, conclusoes, r)
+    gerar_painel(t, conclusoes, r, reguas)
 
     print("\nConclusões")
     for i, c in enumerate(conclusoes, start=1):
